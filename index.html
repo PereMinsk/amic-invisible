@@ -84,7 +84,7 @@
 <script>
   const NOMS = ["Biel","Clàudia","Eli","Esther","Màxim","Paco","Pere","Quique","Rosa","Vio","Yolanda"];
   // Sorteig ja fet i codificat perquè no es pugui llegir d'un cop d'ull.
-  let SORTEIG = [[80, 85], [7, 42], [27, 82], [122, 20], [90, 196], [58, 135], [16, 201], [86, 92], [130, 172], [147, 222], [29, 109]];
+  let SORTEIG = [[7, 5], [203, 234], [102, 42], [139, 227], [34, 181], [81, 226], [81, 138], [77, 79], [10, 34], [173, 232], [109, 22]];
   const $ = id => document.getElementById(id);
   let actual = null;
 
@@ -92,13 +92,14 @@
     for (const p of ["p-llista", "p-confirma", "p-resultat", "p-remena", "p-fet", "p-error"]) $(p).hidden = p !== id;
     scrollTo(0, 0);
   }
-  const PARELLES = [["Paco","Rosa"], ["Esther","Pere"], ["Yolanda","Quique"]];
+  // Dins de cada grup no es fan regals entre ells.
+  const GRUPS = [["Paco","Rosa"], ["Esther","Pere","Biel","Clàudia"], ["Yolanda","Quique"], ["Eli","Màxim","Vio"]];
   const desxifra = (s, i) => s[i][0] ^ s[i][1] ^ (i * 37 & 255);
   function esValid(s) {
     const q = s.map((_, i) => desxifra(s, i));
     return s.length === NOMS.length && new Set(q).size === NOMS.length && q.every((j, i) =>
       j < NOMS.length && j !== i &&
-      !PARELLES.some(p => p.includes(NOMS[i]) && p.includes(NOMS[j])));
+      !GRUPS.some(p => p.includes(NOMS[i]) && p.includes(NOMS[j])));
   }
   function sorteja() {
     const atzar = new Uint32Array(1), q = NOMS.map((_, i) => i);
