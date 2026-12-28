@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Amic invisible</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    background: #14432f; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center;
+  }
+  main { width: 100%; max-width: 480px; padding: 24px 16px; }
+  [hidden] { display: none !important; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 4px; text-align: center; }
+  p { font-size: 24px; line-height: 1.35; margin: 0 0 20px; text-align: center; }
+  button {
+    font: inherit; font-weight: 700; width: 100%; border: 0; border-radius: 14px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button:active { transform: scale(.98); }
+  button:focus-visible { outline: 4px solid #ffd257; outline-offset: 3px; }
+  #noms { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #noms button { min-height: 76px; font-size: 27px; background: #fff; color: #14432f; }
+  .pantalla { min-height: calc(100vh - 48px); min-height: calc(100dvh - 48px); display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+  .pantalla h1, .pantalla p { margin: 0; overflow-wrap: anywhere; }
+  .pantalla h1 { font-size: 44px; }
+  .gran { min-height: 84px; font-size: 28px; padding: 12px; margin-top: 12px; }
+  .si { background: #ffd257; color: #2b2100; }
+  .no { background: transparent; color: #fff; border: 3px solid #fff; }
+  #remena, #recupera { display: block; width: auto; margin: 40px auto 0; padding: 12px 16px; font-size: 14px; font-weight: 400; background: none; color: #a9c4b7; }
+  #resultat {
+    background: #fff; color: #b3202c; border-radius: 18px; padding: 36px 12px;
+    text-align: center; font-size: 60px; font-weight: 800; line-height: 1.1;
+  }
+</style>
+</head>
+<body>
+<main>
+  <section id="p-llista">
+    <h1>Amic invisible</h1>
+    <p>Toca el teu nom</p>
+    <div id="noms"></div>
+    <button id="recupera" hidden>Enviar l'enllaç del sorteig nou</button>
+    <button id="remena" hidden>Tornar a sortejar</button>
+  </section>
+
+  <section id="p-remena" class="pantalla" hidden>
+    <h1>Tornar a sortejar?</h1>
+    <p>Es farà un sorteig nou i un enllaç nou per enviar a la família.</p>
+    <button class="gran si" id="remena-si">Sí, remena</button>
+    <button class="gran no" id="remena-no">No, tornar enrere</button>
+  </section>
+
+  <section id="p-fet" class="pantalla" hidden>
+    <h1>Sorteig nou fet!</h1>
+    <p id="fet-text">Envia aquest mateix enllaç a tothom.</p>
+    <button class="gran si" id="envia">Envia l'enllaç</button>
+    <button class="gran no" id="fet-torna">Tornar a la llista</button>
+  </section>
+
+  <section id="p-error" class="pantalla" hidden>
+    <h1>L'enllaç no és complet</h1>
+    <p>Demana que te'l tornin a enviar.</p>
+  </section>
+
+  <section id="p-confirma" class="pantalla" hidden>
+    <h1 id="pregunta" tabindex="-1"></h1>
+    <p>Que no miri ningú més!</p>
+    <button class="gran si" id="si"></button>
+    <button class="gran no" id="no">No, tornar enrere</button>
+  </section>
+
+  <section id="p-resultat" class="pantalla" hidden>
+    <p id="hola" tabindex="-1"></p>
+    <div id="resultat"></div>
+    <p>Recorda-ho i no ho diguis a ningú.</p>
+    <button class="gran si" id="amaga">Ja ho he vist, amaga-ho</button>
+  </section>
+</main>
+<script>
+  const NOMS = ["Biel","Clàudia","Eli","Esther","Màxim","Paco","Pere","Quique","Rosa","Vio","Yolanda"];
+  // Sorteig ja fet i codificat perquè no es pugui llegir d'un cop d'ull.
+  let SORTEIG = [[80, 85], [7, 42], [27, 82], [122, 20], [90, 196], [58, 135], [16, 201], [86, 92], [130, 172], [147, 222], [29, 109]];
+  const $ = id => document.getElementById(id);
+  let actual = null;
+
+  function mostra(id) {
+    for (const p of ["p-llista", "p-confirma", "p-resultat", "p-remena", "p-fet", "p-error"]) $(p).hidden = p !== id;
+    scrollTo(0, 0);
+  }
+  const PARELLES = [["Paco","Rosa"], ["Esther","Pere"], ["Yolanda","Quique"]];
+  const desxifra = (s, i) => s[i][0] ^ s[i][1] ^ (i * 37 & 255);
+  function esValid(s) {
+    const q = s.map((_, i) => desxifra(s, i));
+    return s.length === NOMS.length && new Set(q).size === NOMS.length && q.every((j, i) =>
+      j < NOMS.length && j !== i &&
+      !PARELLES.some(p => p.includes(NOMS[i]) && p.includes(NOMS[j])));
+  }
+  function sorteja() {
+    const atzar = new Uint32Array(1), q = NOMS.map((_, i) => i);
+    for (;;) {
+      for (let i = q.length - 1; i > 0; i--) {
+        const k = crypto.getRandomValues(atzar)[0] % (i + 1);
+        [q[i], q[k]] = [q[k], q[i]];
+      }
+      const s = q.map((j, i) => {
+        const a = crypto.getRandomValues(atzar)[0] & 255;
+        return [a, a ^ j ^ (i * 37 & 255)];
+      });
+      if (esValid(s)) return s;
+    }
+  }
+  const aCodi = s => s.flat().map(n => n.toString(16).padStart(2, "0")).join("");
+  function deCodi(c) {
+    if (!/^[0-9a-f]{44}$/.test(c)) return null;
+    const s = c.match(/.{4}/g).map(x => [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2), 16)]);
+    return esValid(s) ? s : null;
+  }
+  // Un enllaç amb "#..." porta el sorteig a dins. Sense "#" és la pàgina de l'organitzador.
+  const codi = location.hash.slice(1);
+  let trencat = false;
+  if (codi) {
+    const s = deCodi(codi);
+    if (s) SORTEIG = s; else trencat = true;
+  }
+
+  function neteja() {
+    actual = null;
+    $("resultat").textContent = "";
+    mostra(trencat ? "p-error" : "p-llista");
+  }
+  function tanca() {
+    neteja();
+    if (history.state && history.state.obert) history.back();
+  }
+
+  NOMS.forEach((nom, i) => {
+    const b = document.createElement("button");
+    b.textContent = nom;
+    b.onclick = () => {
+      actual = i;
+      $("pregunta").textContent = "Ets " + nom + "?";
+      $("si").textContent = "Sí, soc " + nom;
+      history.pushState({ obert: true }, "");
+      mostra("p-confirma");
+      $("pregunta").focus();
+    };
+    $("noms").append(b);
+  });
+
+  $("si").onclick = () => {
+    $("hola").textContent = NOMS[actual] + ", has de fer el regal a:";
+    $("resultat").textContent = NOMS[desxifra(SORTEIG, actual)];
+    mostra("p-resultat");
+    $("hola").focus();
+  };
+  $("no").onclick = tanca;
+  $("amaga").onclick = tanca;
+
+  $("remena").hidden = !!codi;
+  $("remena").onclick = () => { history.pushState({ obert: true }, ""); mostra("p-remena"); };
+  $("remena-no").onclick = tanca;
+  $("fet-torna").onclick = tanca;
+  let enllac = "";
+  $("remena-si").onclick = () => {
+    SORTEIG = sorteja();
+    enllac = location.href.split("#")[0] + "#" + aCodi(SORTEIG);
+    $("envia").textContent = "Envia l'enllaç";
+    $("recupera").hidden = false;
+    mostra("p-fet");
+  };
+  $("recupera").onclick = () => { history.pushState({ obert: true }, ""); mostra("p-fet"); };
+  $("envia").onclick = async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: "Amic invisible", url: enllac }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(enllac); $("envia").textContent = "Enllaç copiat!"; }
+    catch { prompt("Copia aquest enllaç:", enllac); }
+  };
+  addEventListener("hashchange", () => location.reload());
+
+  // El botó "enrere" del mòbil torna a la llista.
+  addEventListener("popstate", neteja);
+  // Si es bloqueja el mòbil o es canvia d'app, el resultat s'amaga sol.
+  document.addEventListener("visibilitychange", () => { if (document.hidden && $("p-fet").hidden) tanca(); });
+  if (history.state) history.replaceState(null, "");
+  if (trencat) mostra("p-error");
+</script>
+</body>
+</html>
